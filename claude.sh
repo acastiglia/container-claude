@@ -9,7 +9,7 @@ PACKAGES_LABEL_KEY="claude-code.packages"
 VERSION_LABEL_KEY="claude-code.version"
 DEFAULT_ENVIRONMENT="default"
 ENVIRONMENT_NAME_PATTERN='^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$'
-PACKAGE_NAME_PATTERN='^[A-Za-z0-9][A-Za-z0-9+._~=<>@-]*$'
+PACKAGE_NAME_PATTERN='^[a-z0-9][a-z0-9+.~:=/-]*$'
 ENVIRONMENTS_DIR="${CLAUDE_ENVIRONMENTS_DIR:-$SCRIPT_DIR/environments}"
 HOME_VOLUME="${CLAUDE_HOME_VOLUME:-claude-home}"
 MEMORY_FILE="${CLAUDE_MEMORY_FILE:-$HOME/.claude/CLAUDE.md}"
@@ -51,7 +51,7 @@ alone, so each run starts a separate Claude Code session. The current
 directory is mounted at /src.
 
 ENVIRONMENT names a file in $ENVIRONMENTS_DIR
-listing extra Alpine packages, one per line. Its image is $IMAGE:ENVIRONMENT,
+listing extra Debian packages, one per line. Its image is $IMAGE:ENVIRONMENT,
 built on demand and rebuilt when the package list changes. Defaults to
 "$DEFAULT_ENVIRONMENT".
 

@@ -27,13 +27,12 @@ autocmd BufWritePre */.claude/CLAUDE.md setlocal backupcopy=yes
 
 ## Environments
 
-An environment is a file in `environments/` listing extra Alpine packages to install. The file name is the environment name:
+Images are based on Debian trixie (`node:22-trixie-slim`) and include `git`, `gh` and [`uv`](https://docs.astral.sh/uv/). An environment is a file in `environments/` listing extra Debian packages to install. The file name is the environment name:
 
 ```
 # environments/jvm
-openjdk21-jdk
+openjdk-21-jdk-headless
 maven
-gradle
 ```
 
 - One package per line (spaces also separate packages); text after `#` is ignored.
@@ -43,7 +42,6 @@ gradle
 - Containers are labelled with their environment, and only containers for the requested environment are offered for resuming.
 - All environments share the base layers, and the package layer comes before Claude Code, so a Claude Code upgrade reuses the cached packages.
 - Rebuilds leave the old image untagged; remove them with `docker image prune`.
-- TensorFlow and other packages without musl builds don't install on Alpine.
 
 ## Options
 

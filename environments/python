@@ -1,3 +1,2 @@
-# Python libraries are installed per project with uv, not as py3-* packages.
-uv
+# uv is in every image; it manages project Python versions and dependencies.
 python3
