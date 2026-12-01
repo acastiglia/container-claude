@@ -1,0 +1,3 @@
+# Python libraries are installed per project with uv, not as py3-* packages.
+uv
+python3

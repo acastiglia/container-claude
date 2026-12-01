@@ -6,6 +6,8 @@ RUN apk add --no-cache github-cli
 RUN git config --system credential.https://github.com.helper '!gh auth git-credential' \
  && git config --system --add url.https://github.com/.insteadOf git@github.com: \
  && git config --system --add url.https://github.com/.insteadOf ssh://git@github.com/
+ARG PACKAGES=""
+RUN if [ -n "$PACKAGES" ]; then apk add --no-cache $PACKAGES; fi
 ENV SHELL=/bin/bash
 ARG CLAUDE_CODE_VERSION=latest
 RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}

@@ -7,13 +7,14 @@ Runs [Claude Code](https://www.npmjs.com/package/@anthropic-ai/claude-code) in a
 ```bash
 alias claude='/path/to/claude.sh'
 cd ~/projects/my-app
-claude
+claude              # default environment
+claude python       # an environment from environments/
 ```
 
-- Use an alias, not a symlink: the script finds its `Dockerfile` relative to its own path.
-- The first run offers to build the `claude-code` image.
+- Use an alias, not a symlink: the script finds its `Dockerfile` and `environments/` relative to its own path.
+- The first run of an environment offers to build its image.
 - The current directory is mounted at `/src`.
-- If the directory has stopped containers, you can resume one (Enter picks the newest) or start a new one. Running containers are never reused.
+- If the directory has stopped containers for the environment, you can resume one (Enter picks the newest) or start a new one. Running containers are never reused.
 - `/root/.claude` (login, settings, memory) is a shared volume, so it persists across containers and rebuilds.
 - `~/.claude/CLAUDE.md` and `~/.claude/agents` are mounted read-only as the global memory file and agents directory, if they exist.
 - Detach with `Ctrl-P Ctrl-Q`; reattach with `docker attach <container>`. Exiting Claude Code leaves a bash shell, and exiting that stops the container.
@@ -24,12 +25,32 @@ The memory file is mounted as a single file, so editors that save by replacing t
 autocmd BufWritePre */.claude/CLAUDE.md setlocal backupcopy=yes
 ```
 
+## Environments
+
+An environment is a file in `environments/` listing extra Alpine packages to install. The file name is the environment name:
+
+```
+# environments/jvm
+openjdk21-jdk
+maven
+gradle
+```
+
+- One package per line (spaces also separate packages); text after `#` is ignored.
+- `default` is used when no environment is given. With no `default` file it has no extra packages.
+- Each environment has its own image, `claude-code:<environment>`, labelled with its package list and Claude Code version.
+- When the package list changes, the next new container offers to rebuild the image with the same Claude Code version. `-r` rebuilds with the latest release.
+- Containers are labelled with their environment, and only containers for the requested environment are offered for resuming.
+- All environments share the base layers, and the package layer comes before Claude Code, so a Claude Code upgrade reuses the cached packages.
+- Rebuilds leave the old image untagged; remove them with `docker image prune`.
+- TensorFlow and other packages without musl builds don't install on Alpine.
+
 ## Options
 
 | Option                     | Description                                                                         |
 |----------------------------|-------------------------------------------------------------------------------------|
 | `-s`, `--shell`            | Open bash instead of Claude Code. Running containers are offered too.              |
-| `-r`, `--rebuild`          | Rebuild the image with the latest Claude Code release, then continue.              |
+| `-r`, `--rebuild`          | Offer to rebuild the environment's image with the latest Claude Code release.      |
 | `-m`, `--memory-file FILE` | Mount `FILE` as the global `CLAUDE.md` instead of `~/.claude/CLAUDE.md`.            |
 | `-a`, `--agents-dir DIR`   | Mount `DIR` as the global agents directory instead of `~/.claude/agents`.           |
 | `-h`, `--help`             | Show help.                                                                          |
@@ -38,14 +59,15 @@ Mounts and the image are fixed when a container is created; changes apply to new
 
 ## Environment variables
 
-| Variable               | Default                          | Description                                  |
-|------------------------|----------------------------------|----------------------------------------------|
-| `CLAUDE_IMAGE`         | `claude-code`                    | Image name, without a tag.                   |
-| `CLAUDE_HOME_VOLUME`   | `claude-home`                    | Volume mounted at `/root/.claude`.           |
-| `CLAUDE_MEMORY_FILE`   | `~/.claude/CLAUDE.md`            | Global memory file. Overridden by `-m`.      |
-| `CLAUDE_AGENTS_DIR`    | `~/.claude/agents`               | Global agents directory. Overridden by `-a`. |
-| `CLAUDE_WORKSPACE`     | Current directory                | Directory mounted at `/src`.                 |
-| `CLAUDE_GH_TOKEN_FILE` | `~/.config/claude-code/gh-token` | GitHub token file.                           |
+| Variable                  | Default                            | Description                                  |
+|---------------------------|------------------------------------|----------------------------------------------|
+| `CLAUDE_IMAGE`            | `claude-code`                      | Image name, without a tag.                   |
+| `CLAUDE_ENVIRONMENTS_DIR` | `environments/` next to the script | Directory of environment files.              |
+| `CLAUDE_HOME_VOLUME`      | `claude-home`                      | Volume mounted at `/root/.claude`.           |
+| `CLAUDE_MEMORY_FILE`      | `~/.claude/CLAUDE.md`              | Global memory file. Overridden by `-m`.      |
+| `CLAUDE_AGENTS_DIR`       | `~/.claude/agents`                 | Global agents directory. Overridden by `-a`. |
+| `CLAUDE_WORKSPACE`        | Current directory                  | Directory mounted at `/src`.                 |
+| `CLAUDE_GH_TOKEN_FILE`    | `~/.config/claude-code/gh-token`   | GitHub token file.                           |
 
 Defaults are skipped if missing; paths set explicitly must exist.
 
